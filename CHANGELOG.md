@@ -3,10 +3,18 @@
 ## [Unreleased]
 
 ### Added
+- Add qtfounder profile (index.md：qtfounder src/cli 产品报告，AI 辅助创始人的个人把关系统)
+- Add 档案缺口 section (产品档案待建：qtcloud-connect、qtcloud-human、qtcloud-work)
+- Append 演化路径 section to qtcloud/index.md (实验台 qtfounder → 模块化 qtcloud-* → 主站 qtcloud 三层演化)
 - Add evaluation.md as standard archive type (评估档案：业务目标验证)；为 qtrecurit、qtcloud-human 同步 evaluation.md（源：quanttide-human 实验室业务评估）
 
 ### Changed
+- Move 产品体系档案索引 from index.md to README.md；index.md 重写为产品体系简介
+- Rewrite index.md: 从对外业务说明改为产品体系档案索引（档案类型 + 前台/后台/内部工具清单 + 档案缺口 + 维护约定），补齐 32 个产品的登记（原缺 qtcloud-work、qtcloud-human、qtfounder）
 - Upgrade index.md: 从技术档案索引升级为业务说明文档，面向普通用户
+
+### Removed
+- Remove portal.md（原 index.md 的对外业务说明：定价/SLA/FAQ/联系方式）
 
 ### Added
 - Add product profile for qtcrowd (量潮众包), based on quanttide-tech intention/journal
