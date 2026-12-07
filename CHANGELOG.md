@@ -3,7 +3,8 @@
 ## [Unreleased]
 
 ### Changed
-- Update qtclass 原型页到页面说明 V2.0（CEO 办公室 2026-12-07 版）：从四页扩到八页——任务大厅、课堂、课程、课程详情与报名、作品、管理（导师视角）、个人、全局约定；每页加 `p1`–`p8` 锚点供小程序按页跳转；已脱敏（去署名）
+- Update qtclass 原型页到 V2.0（CEO 办公室 2026-12-07 版）：从四页扩到八页——任务大厅、课堂、课程、课程详情与报名、作品、管理（导师视角）、个人、全局约定；每页加 `p1`–`p8` 锚点供小程序按页跳转；已脱敏（去署名）
+- Rename qtclass 原型页 `lite.html` → `prototype-lite.html`；页内标题、封面、页脚统一为「量潮课堂 Lite · 产品原型 V2.0」，打开就知道这是产品原型
 
 ### Added
 - Add qtfounder profile (index.md：qtfounder src/cli 产品报告，AI 辅助创始人的个人把关系统)
