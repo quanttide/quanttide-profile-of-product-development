@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Update qtclass 原型页到页面说明 V2.0（CEO 办公室 2026-12-07 版）：从四页扩到八页——任务大厅、课堂、课程、课程详情与报名、作品、管理（导师视角）、个人、全局约定；每页加 `p1`–`p8` 锚点供小程序按页跳转；已脱敏（去署名）
+
 ### Added
 - Add qtfounder profile (index.md：qtfounder src/cli 产品报告，AI 辅助创始人的个人把关系统)
 - Add 档案缺口 section (产品档案待建：qtcloud-connect、qtcloud-human、qtcloud-work)
