@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Added
+- Add 评估档案五份（源：2026-12-10 CEO 办公室实测）：qtdata、qtclass、qtcloud、qtcloud-data 补 `evaluation.md`，按业务目标拆评估维度，每个维度给评估问题与验证方法，实测结果标日期回填
+- Add qtconsult profile（index.md + evaluation.md）：货架上第四件（数据、课堂、云、咨询），上架内部解决方案，侧重能用；首轮实测卡在入口与表单位置
+- Register qtconsult in README 前台产品列表
 - Add qtclass/backlog.md（迭代计划）：对比产品原型 V2.0 与线上版逐屏差距，按「卡在身份 / 卡在支付 / 现在能做」分三类；暂不做账号与支付，只排五个无人依赖的阶段，命名沿用站内「实践」「我的」，不改回原型的「任务」「个人」；等身份云与支付云的条目单独列出不定时间
 
 ### Changed
