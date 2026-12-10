@@ -1,0 +1,52 @@
+version: 1
+project:
+  title: 量潮产品研发档案
+  description: 量潮产品研发档案 - 产品架构的层位与各产品的研发档案
+  keywords: [量潮, 产品架构, 产品研发, 门店, 中央厨房, 配方]
+  authors:
+    - name:
+        literal: 量潮科技
+  toc:
+    - file: index.md
+    - file: README.md
+    - title: 前台产品
+      children:
+        - file: qtclass/index.md
+        - file: qtdata/index.md
+        - file: qtconsult/index.md
+        - file: qtcrowd/index.md
+        - file: qtfiction/index.md
+        - file: qthealth/index.md
+        - file: qtmedia/index.md
+        - file: qtrecurit/index.md
+    - title: 后台系统（qtcloud 系列）
+      children:
+        - file: qtcloud/index.md
+        - file: qtcloud-agent/index.md
+        - file: qtcloud-asset/index.md
+        - file: qtcloud-business/index.md
+        - file: qtcloud-course/index.md
+        - file: qtcloud-crowd/index.md
+        - file: qtcloud-data/index.md
+        - file: qtcloud-delib/index.md
+        - file: qtcloud-devops/index.md
+        - file: qtcloud-docs/index.md
+        - file: qtcloud-econ/index.md
+        - file: qtcloud-execute/index.md
+        - file: qtcloud-finance/index.md
+        - file: qtcloud-growth/index.md
+        - file: qtcloud-infra/index.md
+        - file: qtcloud-product/index.md
+        - file: qtcloud-read/index.md
+        - file: qtcloud-secret/index.md
+        - file: qtcloud-security/index.md
+        - file: qtcloud-think/index.md
+        - file: qtcloud-write/index.md
+    - title: 内部工具
+      children:
+        - file: qtfounder/index.md
+    - file: CHANGELOG.md
+site:
+  template: book-theme
+  options:
+    folders: true
