@@ -45,6 +45,7 @@ project:
     - title: 内部工具
       children:
         - file: qtfounder/index.md
+    - file: CONTRIBUTING.md
     - file: CHANGELOG.md
 site:
   template: book-theme

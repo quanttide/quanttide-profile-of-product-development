@@ -6,7 +6,8 @@
 
 ### Added
 
-- Add 产品架构正本（`index.md`）：门店与中央厨房（四个业务平台 ← 一系列云）、餐厅与厨房（lite ← studio）两对关系分属两层，配方在四个位置的流转，五条约束，客户与验收；档案类型与读法仍留在 README
+- Add `AGENTS.md` 叙事逻辑一节与 `CONTRIBUTING.md`：档案只陈述事实（谁是什么、谁给谁、在哪一层），由事实推出的规范不写进档案；给出判据（能被指认才算事实）、自检清单与三层提交路径
+- Add 产品架构正本（`index.md`）：门店与中央厨房（四个业务平台 ← 一系列云）、餐厅与厨房（lite ← studio）两对关系分属两层；档案类型与读法仍留在 README
 - Add `myst.yml`：本仓可按 MyST 站点成书，toc 为产品架构正本、README、CHANGELOG，产品目录随 `folders` 自动展开
 - Add 评估档案五份（源：2026-12-10 CEO 办公室实测）：qtdata、qtclass、qtcloud、qtcloud-data 补 `evaluation.md`，按业务目标拆评估维度，每个维度给评估问题与验证方法，实测结果标日期回填
 - Add qtconsult profile（index.md + evaluation.md）：货架上第四件（数据、课堂、云、咨询），上架内部解决方案，侧重能用；首轮实测卡在入口与表单位置
@@ -21,6 +22,7 @@
 
 ### Changed
 
+- Simplify `index.md`：删去配方在四个位置的流转、五条约束、客户与验收、量潮云兼两职的交代，以及「两对关系不能压成一层」的元论证；标题改为「A vs B」，正文句子逐字保留，只删节与调序
 - Update qtclass 原型页到 V2.0（CEO 办公室 2026-12-07 版）：从四页扩到八页——任务大厅、课堂、课程、课程详情与报名、作品、管理（导师视角）、个人、全局约定；每页加 `p1`–`p8` 锚点供小程序按页跳转；已脱敏（去署名）
 - Rename qtclass 原型页 `lite.html` → `prototype-lite.html`；页内标题、封面、页脚统一为「量潮课堂 Lite · 产品原型 V2.0」，打开就知道这是产品原型
 - Move 产品体系档案索引 from index.md to README.md；index.md 先重写为产品体系简介，本轮再改写为产品架构正本
