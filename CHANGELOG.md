@@ -6,6 +6,7 @@
 
 ### Added
 
+- Add `qttech/prototype.png`：量潮科技产品原型图（数据、课堂、云、咨询四类产品一图）
 - Add `AGENTS.md` 叙事逻辑一节与 `CONTRIBUTING.md`：档案只陈述事实（谁是什么、谁给谁、在哪一层），由事实推出的规范不写进档案；给出判据（能被指认才算事实）、自检清单与三层提交路径
 - Add 产品架构正本（`index.md`）：门店与中央厨房（四个业务平台 ← 一系列云）、餐厅与厨房（lite ← studio）两对关系分属两层；档案类型与读法仍留在 README
 - Add `myst.yml`：本仓可按 MyST 站点成书，toc 为产品架构正本、README、CHANGELOG，产品目录随 `folders` 自动展开
