@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>量潮 · 组织架构说明书</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #eef1f6; color: #1f2937; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+/* ===== 顶栏（全站统一导航组件）===== */
+.header { height: 58px; background: #1a1a2e; color: #fff; display: flex; align-items: center; padding: 0 22px; justify-content: space-between; flex-shrink: 0; }
+.header-left { display: flex; align-items: center; gap: 14px; }
+.logo { font-size: 15px; font-weight: 600; letter-spacing: .3px; white-space: nowrap; }
+.logo small { font-size: 11px; color: #8b93a7; font-weight: 400; margin-left: 6px; }
+.deck-nav { display: flex; gap: 2px; margin-left: 10px; }
+.nav-item { display: flex; align-items: center; gap: 6px; padding: 7px 12px; font-size: 12px; color: #9ca3af; border-radius: 7px; cursor: pointer; white-space: nowrap; transition: .15s; }
+.nav-item:hover { background: rgba(255,255,255,.08); color: #fff; }
+.nav-item.active { background: rgba(255,255,255,.14); color: #fff; }
+.nav-item .n { font-size: 10px; opacity: .6; }
+.header-right { display: flex; align-items: center; gap: 14px; }
+.monitor-status { font-size: 11px; color: #0acf83; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.monitor-status .dot { width: 7px; height: 7px; background: #0acf83; border-radius: 50%; animation: pulse-green 2s infinite; }
+.monitor-status.off { color: #9ca3af; }
+.monitor-status.off .dot { background: #9ca3af; animation: none; }
+@keyframes pulse-green { 0%,100%{opacity:1} 50%{opacity:.4} }
+.switch { width: 36px; height: 19px; border-radius: 12px; background: #4b5563; position: relative; cursor: pointer; transition: .2s; }
+.switch.on { background: #0acf83; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: .2s; }
+.switch.on::after { left: 20px; }
+.skin-switcher { display: flex; gap: 5px; }
+.skin-dot { width: 14px; height: 14px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+.skin-dot.active { border-color: #fff; }
+.skin-dot[data-skin="black"] { background: #1b1b1f; }
+.skin-dot[data-skin="white"] { background: #4a4a55; }
+.skin-dot[data-skin="gold"] { background: #2a2a35; }
+.bell { position: relative; cursor: pointer; font-size: 17px; }
+.bell-badge { position: absolute; top: -6px; right: -8px; background: #ff4d4f; color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 10px; display: none; }
+
+/* ===== 页面容器 ===== */
+.deck { flex: 1; position: relative; overflow: hidden; }
+.page { position: absolute; inset: 0; overflow-y: auto; padding: 30px 40px 80px; display: none; }
+.page.active { display: block; }
+.sheet { max-width: 1080px; margin: 0 auto; }
+.page-head { border-bottom: 1px solid #dde3ec; padding-bottom: 16px; margin-bottom: 22px; }
+.page-head .kicker { font-size: 11px; color: #7c3aed; letter-spacing: 2px; font-weight: 700; margin-bottom: 6px; }
+.page-head h1 { font-size: 25px; color: #141b2d; line-height: 1.3; }
+.page-head .goal { font-size: 13px; color: #6b7280; margin-top: 8px; line-height: 1.7; }
+.page-head .action { display: inline-block; margin-top: 10px; font-size: 11px; background: #eef2ff; color: #4f46e5; padding: 4px 10px; border-radius: 5px; }
+.page-head .action b { font-weight: 700; }
+.note { font-size: 11px; color: #9ca3af; margin-top: 5px; line-height: 1.6; }
+.sec-title { font-size: 13px; font-weight: 700; color: #374151; margin: 4px 0 14px; display: flex; align-items: center; gap: 8px; }
+.sec-title::before { content: ''; width: 3px; height: 14px; background: #4f46e5; border-radius: 2px; }
+
+/* ===== P0 封面 ===== */
+.hero { text-align: center; padding: 20px 0 6px; }
+.hero h1 { font-size: 33px; color: #141b2d; letter-spacing: -1px; }
+.hero .sub { font-size: 14px; color: #6b7280; margin-top: 12px; line-height: 1.9; }
+.hero .meta { font-size: 11px; color: #9ca3af; margin-top: 10px; }
+.hierarchy { display: flex; align-items: stretch; justify-content: center; margin: 28px 0; flex-wrap: wrap; gap: 6px; }
+.hstep { width: 168px; background: #fff; border: 1px solid #e5e9f0; border-radius: 10px; padding: 14px 10px; text-align: center; }
+.hstep .hi { font-size: 18px; }
+.hstep .ht { font-size: 13px; font-weight: 700; color: #1f2937; margin-top: 6px; }
+.hstep .hd { font-size: 11px; color: #9ca3af; margin-top: 4px; }
+.harrow { display: flex; align-items: center; color: #c4cbd8; font-size: 16px; }
+.principles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 26px; }
+.principle { background: #fff; border: 1px solid #e5e9f0; border-radius: 10px; padding: 15px; }
+.principle .pn { font-size: 12px; font-weight: 700; color: #4f46e5; }
+.principle .pt { font-size: 13px; font-weight: 700; margin: 6px 0; color: #1f2937; }
+.principle .pd { font-size: 11px; color: #6b7280; line-height: 1.7; }
+.toc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.toc-item { background: #fff; border: 1px solid #e5e9f0; border-radius: 10px; padding: 16px; cursor: pointer; transition: .15s; }
+.toc-item:hover { border-color: #a5b4fc; transform: translateY(-2px); box-shadow: 0 6px 18px rgba(79,70,229,.1); }
+.toc-item .tn { font-size: 11px; color: #7c3aed; font-weight: 700; }
+.toc-item .tt { font-size: 15px; font-weight: 700; margin: 6px 0; color: #141b2d; }
+.toc-item .td { font-size: 11px; color: #9ca3af; line-height: 1.6; }
+
+/* ===== P1 / P2 金字塔 ===== */
+.pyr-wrap { background: #fff; border: 1px solid #e5e9f0; border-radius: 12px; padding: 18px 20px 24px; }
+.pyr-svg { width: 100%; height: auto; display: block; }
+.pyr-node { cursor: pointer; }
+.pyr-node .box { transition: filter .15s; }
+.pyr-node:hover .box { filter: brightness(1.08); }
+.pyr-node.static { cursor: default; }
+.pyr-node.static:hover .box { filter: none; }
+.org-switch { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.org-btn { padding: 7px 14px; font-size: 12px; border: 1px solid #e2e8f0; background: #fff; border-radius: 18px; cursor: pointer; color: #64748b; transition: .15s; }
+.org-btn:hover { border-color: #a5b4fc; color: #4f46e5; }
+.org-btn.active { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+
+/* ===== P3 成员台账 ===== */
+.ledger { display: flex; gap: 18px; }
+.tree-panel { width: 250px; flex-shrink: 0; background: #fff; border: 1px solid #e5e9f0; border-radius: 12px; padding: 12px 0; max-height: 66vh; overflow-y: auto; }
+.tree-item { display: flex; align-items: center; padding: 8px 15px; cursor: pointer; font-size: 13px; color: #333; }
+.tree-item:hover { background: #f0f5ff; }
+.tree-item.active { background: #eef2ff; color: #4f46e5; font-weight: 600; }
+.tree-arrow { width: 12px; font-size: 9px; color: #999; display: inline-block; transition: transform .2s; }
+.tree-arrow.open { transform: rotate(90deg); }
+.tree-arrow.leaf { visibility: hidden; }
+.tree-icon { margin: 0 5px; font-size: 12px; }
+.tree-count { margin-left: auto; background: #f0f0f0; color: #888; font-size: 11px; padding: 1px 6px; border-radius: 10px; }
+.tree-item.active .tree-count { background: #4f46e5; color: #fff; }
+.red-dot { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; background: #ff4d4f; color: #fff; font-size: 10px; border-radius: 50%; margin-left: 5px; }
+.mem-panel { flex: 1; background: #fff; border: 1px solid #e5e9f0; border-radius: 12px; padding: 18px 20px; min-height: 400px; }
+.mem-panel h2 { font-size: 18px; color: #141b2d; }
+.mem-panel .cnt { font-size: 12px; color: #9ca3af; margin-left: 8px; font-weight: 400; }
+.data-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+.data-table th { text-align: left; font-size: 11px; font-weight: 500; color: #9ca3af; padding: 11px 8px; border-bottom: 1px solid #eef0f4; }
+.data-table th.col-name { width: 170px; }
+.data-table td { padding: 11px 8px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+.data-table tr { cursor: pointer; }
+.data-table tr:hover td { background: #f8fbff; }
+.cell-name { display: flex; align-items: center; gap: 9px; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+.name-txt { font-size: 13px; color: #1f2937; }
+.mini-st { font-size: 10px; color: #9ca3af; margin-left: 4px; }
+.role-tag { display: inline-block; font-size: 12px; padding: 3px 9px; border-radius: 6px; background: #f1f3f5; color: #6b7280; margin: 2px 3px 2px 0; }
+.role-tag.core { background: #4f46e5; color: #fff; }
+.role-tag.dim { background: #f3f4f6; color: #b0b4ba; text-decoration: line-through; }
+.new-badge { background: #ff4d4f; color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 3px; margin-left: 5px; }
+.empty-tip { text-align: center; color: #bbb; font-size: 13px; padding: 50px 0; }
+.btn-primary { background: #4f46e5; color: #fff; border: none; padding: 8px 15px; border-radius: 7px; font-size: 12px; cursor: pointer; }
+.btn-primary:hover { background: #4338ca; }
+.group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 12px; }
+.group-card { border: 1px solid #e8edf5; border-radius: 10px; padding: 14px; background: #fff; }
+.group-card h4 { font-size: 14px; color: #1f2937; margin-bottom: 7px; }
+.group-card .desc { font-size: 11px; color: #6b7280; line-height: 1.7; min-height: 30px; white-space: pre-wrap; }
+.group-members { margin-top: 9px; display: flex; flex-wrap: wrap; gap: 5px; }
+.group-members span { font-size: 10px; background: #eef2ff; color: #4338ca; padding: 2px 8px; border-radius: 10px; }
+.group-card .ops { margin-top: 10px; display: flex; gap: 8px; border-top: 1px solid #f3f4f6; padding-top: 9px; }
+.group-card .ops button { font-size: 11px; cursor: pointer; background: none; border: none; color: #4f46e5; padding: 0; }
+.group-card .ops .del { color: #ef4444; margin-left: auto; }
+.group-empty { border: 1px dashed #d1d5db; border-radius: 10px; padding: 32px; text-align: center; color: #9ca3af; font-size: 12px; line-height: 1.9; }
+
+/* ===== P4 变动监测 ===== */
+.log-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.log-tab { padding: 8px 16px; font-size: 12px; border: 1px solid #e2e8f0; background: #fff; border-radius: 8px; cursor: pointer; color: #6b7280; }
+.log-tab.active { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.mem-item { border-left: 3px solid #4f46e5; background: #f7f9fc; border-radius: 6px; padding: 11px 14px; margin-bottom: 10px; font-size: 12px; line-height: 1.7; }
+.mem-item.isnew { border-left-color: #ff4d4f; background: #fff5f5; }
+.mem-item .mt { color: #999; font-size: 11px; float: right; }
+.mem-item .mh { font-weight: 700; color: #141b2d; }
+.mem-item .tag { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 4px; background: #eef2ff; color: #4338ca; margin-right: 6px; }
+.mem-item .note { color: #6b7280; margin-top: 4px; }
+.mem-item .src { color: #aaa; font-size: 11px; margin-top: 3px; }
+.src-foot { margin-top: 18px; font-size: 11px; color: #9ca3af; background: #f8fafc; border-radius: 8px; padding: 12px 14px; line-height: 1.8; }
+
+/* ===== 弹窗 / 抽屉 / 猫 / 字幕 / 翻页 ===== */
+.modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,.4); z-index: 60; display: none; align-items: center; justify-content: center; }
+.modal-mask.show { display: flex; }
+.modal { width: 440px; max-width: 92%; background: #fff; border-radius: 12px; padding: 22px; box-shadow: 0 12px 40px rgba(0,0,0,.2); }
+.modal h3 { font-size: 16px; margin-bottom: 12px; color: #141b2d; }
+.modal label { display: block; font-size: 12px; color: #6b7280; margin: 12px 0 5px; }
+.modal input, .modal textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 7px; padding: 9px 11px; font-size: 13px; color: #1f2937; resize: vertical; font-family: inherit; }
+.modal .foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.modal .foot button { padding: 8px 16px; border-radius: 7px; font-size: 13px; cursor: pointer; border: none; }
+.modal .cancel { background: #f3f4f6; color: #4b5563; }
+.modal .save { background: #4f46e5; color: #fff; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 420px; background: #fff; box-shadow: -2px 0 12px rgba(0,0,0,.12); transform: translateX(100%); transition: transform .25s ease; z-index: 50; display: flex; flex-direction: column; }
+.drawer.show { transform: translateX(0); }
+.drawer-header { padding: 16px 20px; border-bottom: 1px solid #ebedf0; display: flex; justify-content: space-between; align-items: center; }
+.drawer-header h3 { font-size: 15px; }
+.drawer-close { cursor: pointer; color: #999; font-size: 16px; }
+.drawer-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+.st { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; margin-left: 6px; }
+.st.活跃 { background: #d1fae5; color: #065f46; }
+.st.待确认 { background: #fef3c7; color: #92400e; }
+.st.信息不足 { background: #e5e7eb; color: #4b5563; }
+.pos-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.pos-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; line-height: 1.4; padding: 3px 9px; border-radius: 7px; background: #eef2ff; color: #3730a3; border: 1px solid #dbe2ff; }
+.pos-tag .d { font-weight: 700; }
+.pos-tag .sep { opacity: .45; }
+.pos-tag.core { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+.pos-tag.core .d,.pos-tag.core .r { color: #fff; }
+.pos-tag.dim { background: #f3f4f6; color: #9ca3af; border-color: #e5e7eb; text-decoration: line-through; }
+.mem-duty { font-size: 12px; color: #6b7280; line-height: 1.7; margin-top: 6px; }
+.mem-src { font-size: 11px; color: #aaa; margin-top: 8px; }
+.back-link { color: #4f46e5; font-size: 12px; cursor: pointer; margin-bottom: 12px; display: inline-block; }
+.subtitle-bar { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(80px); background: rgba(0,0,0,.82); color: #fff; padding: 10px 24px; border-radius: 6px; font-size: 13px; white-space: nowrap; transition: transform .35s ease; z-index: 45; border-left: 3px solid #ff4d4f; }
+.subtitle-bar.show { transform: translateX(-50%) translateY(0); }
+.cat-pet { position: fixed; bottom: 36px; right: 36px; width: 68px; height: 68px; cursor: grab; z-index: 100; user-select: none; }
+.cat-pet:active { cursor: grabbing; }
+.cat-svg { width: 100%; height: 100%; transition: transform .15s; }
+.cat-pet.alert .cat-svg { animation: catJump .5s ease; }
+@keyframes catJump { 0%,100%{transform:translateY(0)} 30%{transform:translateY(-16px) scale(1.1)} 60%{transform:translateY(-8px)} }
+.cat-bubble { position: absolute; top: -36px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 5px 10px; border-radius: 8px; font-size: 11px; white-space: nowrap; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.cat-bubble.show { opacity: 1; }
+.cat-sleep { position: absolute; top: -28px; right: -10px; font-size: 12px; color: #999; opacity: 0; }
+.cat-sleep.show { opacity: 1; animation: sleepZ 1.5s infinite; }
+@keyframes sleepZ { 0%{transform:translateY(0);opacity:0} 50%{opacity:1} 100%{transform:translateY(-10px);opacity:0} }
+.cat-heart { position: absolute; top: -24px; left: 50%; transform: translateX(-50%); color: #ff4d4f; font-size: 14px; opacity: 0; }
+.cat-heart.show { animation: heartPop .8s ease; }
+@keyframes heartPop { 0%{opacity:0;transform:translateX(-50%) scale(.5)} 30%{opacity:1;transform:translateX(-50%) scale(1.3)} 100%{opacity:0;transform:translateX(-50%) scale(1) translateY(-15px)} }
+.pager { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid #e5e9f0; border-radius: 24px; padding: 6px 10px; box-shadow: 0 4px 16px rgba(20,27,45,.08); z-index: 40; }
+.pager button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #e5e9f0; background: #fff; cursor: pointer; color: #4f46e5; font-size: 14px; }
+.pager button:hover { background: #eef2ff; }
+.pager .ind { font-size: 11px; color: #9ca3af; min-width: 110px; text-align: center; }
+.pager .ind b { color: #4f46e5; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <span class="logo">量潮 · 组织说明书<small>一屏读懂</small></span>
+    <div class="deck-nav" id="deckNav">
+      <div class="nav-item active" data-page="0"><span class="n">00</span>总览</div>
+      <div class="nav-item" data-page="1"><span class="n">01</span>组织间汇报</div>
+      <div class="nav-item" data-page="2"><span class="n">02</span>组织内汇报</div>
+      <div class="nav-item" data-page="3"><span class="n">03</span>成员台账</div>
+      <div class="nav-item" data-page="4"><span class="n">04</span>职位监测</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="monitor-status" id="monitorStatus"><span class="dot"></span><span id="monitorText">飞书实时监测中</span></span>
+    <div class="switch on" id="monitorSwitch" title="监测开关"></div>
+    <div class="skin-switcher">
+      <div class="skin-dot active" data-skin="black" title="墨墨"></div>
+      <div class="skin-dot" data-skin="white" title="灰灰"></div>
+      <div class="skin-dot" data-skin="gold" title="金金"></div>
+    </div>
+    <div class="bell" id="bell">🔔<span class="bell-badge" id="bellBadge">0</span></div>
+  </div>
+</div>
+
+<div class="deck" id="deck">
+
+  <!-- ===== P0 封面 / 总览 ===== -->
+  <section class="page active" data-page="0">
+    <div class="sheet">
+      <div class="hero">
+        <h1>量潮组织架构 · 一屏读懂</h1>
+        <div class="sub">把"谁向谁汇报、谁负责什么、最近有什么变动"拆成 4 张页面，一张只讲一件事。<br>结构口径依据张果 12/17 说明；人员与职位来自飞书名册核对并脱敏。</div>
+        <div class="meta">信息层次：总览 → 组织间汇报 → 组织内汇报 → 成员台账 → 职位监测</div>
+      </div>
+      <div class="hierarchy">
+        <div class="hstep"><div class="hi">🗺️</div><div class="ht">总览</div><div class="hd">先看信息层次</div></div>
+        <div class="harrow">→</div>
+        <div class="hstep"><div class="hi">🔺</div><div class="ht">组织间汇报</div><div class="hd">谁向谁汇报</div></div>
+        <div class="harrow">→</div>
+        <div class="hstep"><div class="hi">🔻</div><div class="ht">组织内汇报</div><div class="hd">内部怎么分工</div></div>
+        <div class="harrow">→</div>
+        <div class="hstep"><div class="hi">👥</div><div class="ht">成员台账</div><div class="hd">谁负责什么</div></div>
+        <div class="harrow">→</div>
+        <div class="hstep"><div class="hi">🐈‍⬛</div><div class="ht">职位监测</div><div class="hd">最近什么变动</div></div>
+      </div>
+      <div class="sec-title">四条设计原则（每页都遵守）</div>
+      <div class="principles">
+        <div class="principle"><div class="pn">01</div><div class="pt">一页一件事</div><div class="pd">每页只有一个主行动，不同屏塞两个同等权重的入口。</div></div>
+        <div class="principle"><div class="pn">02</div><div class="pt">标签自带说明</div><div class="pd">"子公司""母公司"等词后面都跟一句人话解释，不用猜。</div></div>
+        <div class="principle"><div class="pn">03</div><div class="pt">画图而非堆字</div><div class="pd">汇报关系用金字塔图直接画出来，比文字更快看懂。</div></div>
+        <div class="principle"><div class="pn">04</div><div class="pt">信息可追溯</div><div class="pd">每条职位都来自飞书核对，变动可查来源并已脱敏。</div></div>
+      </div>
+      <div class="sec-title">目录 · 点一张进入</div>
+      <div class="toc">
+        <div class="toc-item" data-goto="1"><div class="tn">PAGE 01</div><div class="tt">组织间汇报链</div><div class="td">联盟 → 公司/实训基地 → 各班级</div></div>
+        <div class="toc-item" data-goto="2"><div class="tn">PAGE 02</div><div class="tt">组织内汇报链</div><div class="td">代表大会居顶，各部门向其汇报</div></div>
+        <div class="toc-item" data-goto="3"><div class="tn">PAGE 03</div><div class="tt">成员台账</div><div class="td">点部门看同学与结构化职务</div></div>
+        <div class="toc-item" data-goto="4"><div class="tn">PAGE 04</div><div class="tt">职位变动监测</div><div class="td">黑猫记住的真实飞书变动</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== P1 组织间汇报链 ===== -->
+  <section class="page" data-page="1">
+    <div class="sheet">
+      <div class="page-head">
+        <div class="kicker">PAGE 01 · 组织之间</div>
+        <h1>组织间汇报链</h1>
+        <div class="goal">看清量潮的金字塔：最上层是联盟，联盟下面是公司和实训基地，实训基地下面是一大批班级。</div>
+        <div class="action">主行动：<b>点任意方块，跳到该组织的成员</b></div>
+      </div>
+      <div class="pyr-wrap"><div id="interPyr"></div></div>
+      <div class="note" style="margin-top:14px;text-align:center">汇报链条依据张果 12/17 说明绘制 · 已撤销的"创始人部门"不在图中</div>
+    </div>
+  </section>
+
+  <!-- ===== P2 组织内汇报链 ===== -->
+  <section class="page" data-page="2">
+    <div class="sheet">
+      <div class="page-head">
+        <div class="kicker">PAGE 02 · 组织内部</div>
+        <h1>组织内汇报链</h1>
+        <div class="goal">每个组织内部，代表大会在最上面，下面各部门向它汇报。切换组织查看其内部关系。</div>
+        <div class="action">主行动：<b>切换组织，点部门方块看成员</b></div>
+      </div>
+      <div class="org-switch" id="intraSwitch"></div>
+      <div class="pyr-wrap"><div id="intraPyr"></div></div>
+    </div>
+  </section>
+
+  <!-- ===== P3 成员台账 ===== -->
+  <section class="page" data-page="3">
+    <div class="sheet">
+      <div class="page-head">
+        <div class="kicker">PAGE 03 · 成员与职务</div>
+        <h1>成员台账</h1>
+        <div class="goal">点左侧部门，看该部门同学的名字与职务；点某一行看完整职位与工作内容。班级下的分组可由同学自行填写。</div>
+        <div class="action">主行动：<b>选部门 → 看成员 → 点成员看详情</b></div>
+      </div>
+      <div class="ledger">
+        <div class="tree-panel" id="treeRoot"></div>
+        <div class="mem-panel" id="memPanel"><div class="empty-tip">← 请从左侧选择一个部门</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== P4 职位变动监测 ===== -->
+  <section class="page" data-page="4">
+    <div class="sheet">
+      <div class="page-head">
+        <div class="kicker">PAGE 04 · 黑猫的记忆</div>
+        <h1>职位变动监测</h1>
+        <div class="goal">黑猫记住的职位变动——全部来自飞书消息，已脱敏（不含邮箱、客户名、链接等）。</div>
+        <div class="action">主行动：<b>切换查看飞书变动 / 本地编辑留痕</b></div>
+      </div>
+      <div class="log-tabs">
+        <div class="log-tab active" data-log="feishu">飞书职位变动（<span id="chgCount">0</span>）</div>
+        <div class="log-tab" data-log="local">本地编辑留痕（<span id="locCount">0</span>）</div>
+      </div>
+      <div id="logList"></div>
+      <div class="src-foot">数据来源：飞书组织名册、群消息与本人私信核对；由每日自动检测增量更新。所有内容仅保留职位/职务相关信息，已去除私人信息与敏感字段。</div>
+    </div>
+  </section>
+
+</div>
+
+<!-- 成员详情抽屉 -->
+<div class="drawer" id="drawer">
+  <div class="drawer-header"><h3 id="drawerTitle"></h3><span class="drawer-close" onclick="closeDrawer()">✕</span></div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<!-- 分组编辑弹窗 -->
+<div class="modal-mask" id="groupModal">
+  <div class="modal">
+    <h3 id="gmTitle">新增分组</h3>
+    <label>分组名称</label>
+    <input id="gmName" maxlength="40" placeholder="例如：内容组 / 一组">
+    <label>分组职责 / 内容（可选）</label>
+    <textarea id="gmDesc" rows="4" placeholder="这个分组负责什么、做什么"></textarea>
+    <label>成员（可选，多个用顿号或逗号分隔）</label>
+    <input id="gmMembers" placeholder="例如：张果、李婕菡、冯靓钦">
+    <div class="foot"><button class="cancel" onclick="closeGroupForm()">取消</button><button class="save" onclick="submitGroupForm()">保存</button></div>
+  </div>
+</div>
+
+<div class="subtitle-bar" id="subtitle"></div>
+
+<!-- 黑猫桌宠 -->
+<div class="cat-pet" id="catPet">
+  <div class="cat-bubble" id="catBubble">喵～</div>
+  <div class="cat-sleep" id="catSleep">Zzz</div>
+  <div class="cat-heart" id="catHeart">♥</div>
+  <svg class="cat-svg" id="catSvg" viewBox="0 0 64 64">
+    <path id="catTail" d="M50 42 Q60 38 58 48 Q56 56 48 52" fill="none" stroke="#1b1b1f" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="32" cy="46" rx="18" ry="14" fill="#1b1b1f"/>
+    <ellipse cx="32" cy="48" rx="12" ry="8" fill="#2e2e34"/>
+    <circle cx="32" cy="26" r="16" fill="#1b1b1f"/>
+    <polygon points="20,14 16,4 26,12" fill="#1b1b1f"/><polygon points="22,12 19,7 25,11" fill="#d4a0a0"/>
+    <polygon points="44,14 48,4 38,12" fill="#1b1b1f"/><polygon points="42,12 45,7 39,11" fill="#d4a0a0"/>
+    <ellipse id="catEyeL" cx="26" cy="26" rx="4" ry="5" fill="#f5a623"/>
+    <ellipse id="catEyeR" cx="38" cy="26" rx="4" ry="5" fill="#f5a623"/>
+    <ellipse id="catPupilL" cx="26" cy="26" rx="2.5" ry="3.5" fill="#1a1a1a"/>
+    <ellipse id="catPupilR" cx="38" cy="26" rx="2.5" ry="3.5" fill="#1a1a1a"/>
+    <polygon points="31,32 33,32 32,34" fill="#d4a0a0"/>
+    <path d="M29 36 Q32 38 35 36" fill="none" stroke="#999" stroke-width="1" stroke-linecap="round"/>
+    <line x1="14" y1="30" x2="20" y2="31" stroke="#666" stroke-width="0.8"/><line x1="14" y1="33" x2="20" y2="33" stroke="#666" stroke-width="0.8"/>
+    <line x1="50" y1="30" x2="44" y2="31" stroke="#666" stroke-width="0.8"/><line x1="50" y1="33" x2="44" y2="33" stroke="#666" stroke-width="0.8"/>
+  </svg>
+</div>
+
+<div class="pager">
+  <button id="prevBtn" title="上一页">‹</button>
+  <span class="ind" id="pageInd"><b>00</b> / 04 · 总览</span>
+  <button id="nextBtn" title="下一页">›</button>
+</div>
+
+<script>
+/* ============ 部门架构（依据张果 12/17 说明）============ */
+const GROUPS = [
+ {id:100,name:'实训基地',tag:'母公司',parentId:0,cat:true},
+ {id:1,name:'治理与决策机构',parentId:100,cat:true},
+ {id:2,name:'秘书与职能部门',parentId:100,cat:true},
+ {id:3,name:'业务与项目部门',parentId:100,cat:true},
+ {id:5,name:'特殊标注',parentId:100,cat:true},
+ {id:6,name:'联盟治理机构',parentId:1},
+ {id:7,name:'联盟代表大会',parentId:1},
+ {id:8,name:'实训基地代表大会',parentId:1},
+ {id:9,name:'联盟顾问团',parentId:1},
+ {id:10,name:'研究院理事会',parentId:1},
+ {id:11,name:'联盟秘书处',parentId:2},
+ {id:12,name:'实训基地秘书处',parentId:2},
+ {id:13,name:'运营部门',parentId:3},
+ {id:14,name:'小说部门',parentId:3},
+ {id:15,name:'数据标注组',parentId:3},
+ {id:21,name:'激励系统与自进化研究（未运作）',parentId:5},
+ {id:16,name:'生产实习班',tag:'子公司',parentId:0},
+ {id:17,name:'AI编程班',tag:'子公司',parentId:0},
+ {id:18,name:'AI创意班',tag:'子公司',parentId:0},
+ {id:19,name:'AI办公',tag:'子公司',parentId:0},
+ {id:20,name:'默认部',tag:'子公司',parentId:0},
+ {id:201,name:'分组（待班级内部划分）',parentId:16},
+ {id:202,name:'分组（待班级内部划分）',parentId:17},
+ {id:203,name:'分组（待班级内部划分）',parentId:18},
+ {id:204,name:'分组（待班级内部划分）',parentId:19},
+ {id:205,name:'分组（待班级内部划分）',parentId:20}
+];
+const EMPS = [
+ {name:'张果',dept:'联盟治理机构',position:'联盟治理机构：负责人；联盟理事：理事；AI编程：负责人；AI创意：负责人；AI办公：负责人；生产实习：负责人',duty:'【名册】负责事项字段为空。【班级章程】课程设计、目标下达、制度裁决。【近期】12/15 明确实训基地重点为「两个班级+一个社区」；12/14 明确孟金曼新职责「连接公司与课堂」；12/10 采纳潘梦媛绩效改革思路；多次在群内发布任命与提名。',status:'活跃',src:'组织名册+班级文档'},
+ {name:'刘玥鋆',dept:'实训基地秘书处',position:'实训基地秘书处：秘书长；小说部门：成员；AI编程：成员；实训基地代表大会：成员；创始人部门：成员（已撤销）；激励系统与自进化研究：成员（名册挂名·未运作）',duty:'【名册】秘书处会议组织、文件起草与归档、事务协调、进度跟催；小说部内容审校、连载更新、选题策划；AI编程组织学习、项目跟练、分享答疑。【近期】11/30 被提名秘书长；12/3 将 AI编程副班长交接给冯靓钦。',status:'活跃',src:'组织名册+群消息'},
+ {name:'冯靓钦',dept:'AI编程班',position:'AI编程：副班长；实训基地秘书处：副秘书长；小说部门：成员；实训基地代表大会：成员',duty:'【名册】小说部门内容审校、章节创作。【本人自述·12/17】目前主要作为 AI 编程班班委，负责作业表格维护。【近期】12/3 从刘玥鋆处接任 AI编程副班长；同日被提名副秘书长进入秘书处。',status:'活跃',src:'组织名册+私信'},
+ {name:'王菱纱',dept:'生产实习班',position:'生产实习：副班长；小说部门：成员；数据标注组：成员；实训基地秘书处：成员；实训基地代表大会：成员',duty:'【名册】生产实习实习排期、任务派发、成果验收；小说部门内容审校。【班级文档】班级制度问题对接人；私下收集同学意见给潘梦媛汇总。',status:'活跃',src:'组织名册+班级文档'},
+ {name:'秦悦鑫',dept:'联盟治理机构',position:'联盟治理机构：总裁（12月实训基地）；联盟代表大会：成员；秘书处：成员；实训基地代表大会：成员；创始人部门：负责人（已撤销）；小说部门：负责人；默认部：成员；AI编程：成员；AI创意：成员；AI办公：成员；生产实习：成员；实训基地秘书处：成员',duty:'【名册】联盟代表大会参与表决、审议报告；秘书处事务协调、文件起草归档；治理机构制定治理规则、审定权限流程；小说部章节创作、连载更新、作者管理、内容审校等。【本人自述·12/16】继承了总裁职位，即 12 月实训基地总裁；近期暂无具体新任务。【近期】12/15 统筹实训基地周会。',status:'活跃',src:'组织名册+私信'},
+ {name:'郑润东',dept:'运营部门',position:'运营部门：负责人；联盟代表大会：成员；实训基地代表大会：成员；默认部：成员',duty:'【名册】联盟代表大会参与表决；运营部门用户维护、活动执行、数据统计、内容分发；默认部临时协作。',status:'活跃',src:'组织名册'},
+ {name:'李婕菡',dept:'AI编程班',position:'AI编程：班长；联盟治理机构：副总裁（12月实训基地）；联盟代表大会：成员；秘书处：成员；实训基地代表大会：成员；实训基地秘书处：成员',duty:'【名册】联盟代表大会参与表决、审议报告；AI编程作业点评、项目跟练、跟课学习、分享答疑、组织学习、课程安排。【本人自述·12/17】职务为 AI编程班班长、实训基地副总裁（果总提名）；近期制定 AI 编程班班规与门槛。',status:'活跃',src:'组织名册+私信'},
+ {name:'林家驹',dept:'研究院理事会',position:'联盟顾问团：负责人；研究院理事会：理事；生产实习：助教；AI编程：助教；联盟代表大会：成员；激励系统与自进化研究：负责人（名册挂名·未运作）',duty:'【名册】联盟顾问团提供咨询意见、参与评审、指导专项工作；生产实习过程跟进、成果验收；AI编程课程安排、分享答疑。【近期】制作脱敏 skill；研究咨询对接平台。',status:'活跃',src:'组织名册+协作主页'},
+ {name:'潘梦媛',dept:'生产实习班',position:'生产实习：班长；数据标注组：负责人；实训基地代表大会：成员；创始人部门：负责人（已撤销）',duty:'【名册】数据标注结果抽检；生产实习过程跟进、任务派发、成果验收。【近期】12/10 提出绩效改革分类思路获采纳并联合提案；12/11 与王菱纱提交成立班级代表大会表决提案。【本人自述·12/17】和林莉婷、秦悦鑫一起做新的绩效考核提案。',status:'活跃',src:'组织名册+私信'},
+ {name:'林莉婷',dept:'联盟秘书处',position:'联盟秘书处：成员；联盟代表大会：成员',duty:'【名册】负责事项字段为空。【近期】12/10 与张果发邮件说明绩效改革总体思路并向秦悦鑫讲解；11/11 张果评价其将秘书长职务标准化、议长角色有突破。',status:'活跃',src:'组织名册+群消息'},
+ {name:'曹林梅',dept:'默认部',position:'默认部：成员',duty:'【名册】负责事项字段为空。名册仅登记默认部成员，暂无其他公开工作记录。',status:'信息不足',src:'组织名册'},
+ {name:'董芷琪',dept:'默认部',position:'默认部：成员',duty:'【名册】负责事项字段为空。名册仅登记默认部成员，暂无其他公开工作记录。',status:'信息不足',src:'组织名册'},
+ {name:'庞雅洁',dept:'默认部',position:'默认部：成员',duty:'【名册】负责事项字段为空。名册仅登记默认部成员，暂无其他公开工作记录。',status:'信息不足',src:'组织名册'},
+ {name:'任珉敏',dept:'默认部',position:'默认部：成员',duty:'【名册】负责事项字段为空。名册仅登记默认部成员，暂无其他公开工作记录。',status:'信息不足',src:'组织名册'},
+ {name:'鲍宇航',dept:'研究院理事会',position:'研究院理事会：理事；联盟代表大会：成员',duty:'【名册】负责事项字段为空。名册未填负责事项/擅长事项。',status:'活跃',src:'组织名册'},
+ {name:'罗析芸',dept:'联盟秘书处',position:'联盟秘书处：成员；联盟代表大会：成员；生产实习：班主任助理/助教（班级章程）',duty:'【名册】负责事项字段为空。【班级章程】班主任助理/助教：协助整理课程方案、对接历史资料。【近期】12/7 工作清单被整理成 OKR；正做整体重新设计。',status:'活跃',src:'组织名册+班级文档'},
+ {name:'孟金曼',dept:'联盟秘书处',position:'联盟秘书处：成员；联盟代表大会：成员；AI编程班：课程负责人/班助；公司与课堂：连接负责人（12/14 新职责）；联盟信息：汇总人（12/11）',duty:'【名册】负责事项字段为空。【近期】12/1 入职并负责 AI 编程课程；12/2 组织录制编程课教学视频；12/10 主持 AI 编程会议；12/14 起主要职责为连接公司与课堂，同日琐碎事务与作业、研讨会工作交接给班委；12/11 起联盟其他事项默认与其联系并由其汇总。【历史】11/9 经代表大会投票当选实训基地总裁，12 月由秦悦鑫接任。',status:'活跃',src:'组织名册+私信'},
+ {name:'宋予可',dept:'生产实习班',position:'生产实习：秘书；数据标注组：秘书；激励系统与自进化研究：成员（名册挂名·未运作）；事务委员（本人自述）',duty:'【名册】职位为激励系统与自进化研究/数据标注组秘书/生产实习秘书。【本人自述·12/17】AI编程班：会议纪要、协助更新作品库、发布任务、办公室与课堂连接、制度决策、改作业；生产实习班：班级维护、发通知与决策。【交接】12/16 起接手 AI 编程班书记员。',status:'活跃',src:'组织名册+私信'},
+ {name:'王智涵',dept:'生产实习班',position:'生产实习：学习委员；班级代表大会代表（班级文档）',duty:'【班级文档】发布作业相关信息；作业相关问题（除评分外）对接人；与另外三位班委共同批改作业。【任命】12/12 由潘梦媛在生产实习群任命为学习委员；姓名映射用户811220 推断仍待本人确认。',status:'待确认',src:'班级文档（未在组织名册）'},
+ {name:'徐陈晓',dept:'生产实习班',position:'班级代表大会代表（班级文档）',duty:'【班级文档】审议班委提交的班级制度、裁决班级争议、决定班级内部管理事项。【补充·12/17】宋予可私信确认徐陈晓为班级代表成员。',status:'活跃',src:'班级文档（未在组织名册）'},
+ {name:'朱徐菲',dept:'生产实习班',position:'班级代表大会代表（班级文档）',duty:'【班级文档】审议班委提交的班级制度、裁决班级争议、决定班级内部管理事项。',status:'活跃',src:'班级文档（未在组织名册）'}
+];
+const CHANGES = [
+ {deptId:17,time:'12-17 08:35',person:'冯靓钦',type:'自述',title:'AI编程班班委 · 作业表格维护',note:'目前主要作为 AI 编程班班委，负责作业表格维护',src:'本人私信',isNew:true},
+ {deptId:16,time:'12-17 00:03',person:'宋予可',type:'自述',title:'AI编程班多职责 + 生产实习班维护 + 书记员',note:'AI编程班：纪要/作品库/发布任务/办公室与课堂连接/制度决策/改作业；生产实习班：维护/通知/决策；12/16 接手 AI 编程书记员',src:'本人私信',isNew:true},
+ {deptId:17,time:'12-17 00:01',person:'李婕菡',type:'自述',title:'AI编程班班长 / 实训基地副总裁',note:'副总裁为果总提名；近期制定 AI 编程班班规与门槛',src:'本人私信',isNew:true},
+ {deptId:6,time:'12-16 23:58',person:'秦悦鑫',type:'自述',title:'12月实训基地总裁',note:'本人确认继承总裁职位；近期暂无具体新任务，小说部门无后续',src:'本人私信',isNew:true},
+ {deptId:16,time:'12-12 20:53',person:'王智涵',type:'任命',title:'生产实习班学习委员',note:'任命用户811220为学习委员，与其他班委一起负责评审作业（姓名映射待本人确认）',src:'张果 · 生产实习班群'},
+ {deptId:6,time:'12-10 19:55',person:'潘梦媛',type:'提名',title:'联盟代表',note:'提名为联盟代表，并委托其联合林莉婷、秦悦鑫发绩效制度改革提案',src:'张果 · 量潮创新联盟'},
+ {deptId:18,time:'12-07 14:41',person:'秦悦鑫 / 刘玥鋆 / 孟金曼',type:'任命',title:'AI创意班 班长 / 副班长 / 班助',note:'群内任命口径；孟金曼核心归属 AI 编程班，已按此修正',src:'张果 · AI创意课堂群'},
+ {deptId:12,time:'12-03 10:57',person:'冯靓钦',type:'提名',title:'副秘书长（进入秘书处）',note:'提名副秘书长进入秘书处',src:'张果 · 量潮创新联盟'},
+ {deptId:16,time:'11-30 14:02',person:'王菱纱',type:'任命',title:'生产实习班副班长',note:'任命用户813475担任副班长',src:'张果 · 生产实习班群'},
+ {deptId:6,time:'11-30 12:17',person:'林家驹 / 李婕菡',type:'提名',title:'联盟代表 / 联盟代表·秘书',note:'提名林家驹兼任联盟代表；李婕菡担任联盟代表、秘书',src:'张果 · 量潮创新联盟'},
+ {deptId:6,time:'11-30 11:11',person:'秦悦鑫 / 李婕菡 / 刘玥鋆 / 潘梦媛',type:'提名',title:'12月实训基地总裁 / 副总裁 / 秘书长 / 代表',note:'提名秦悦鑫、李婕菡接任12月总裁/副总裁；提名刘玥鋆任秘书长；刘玥鋆、潘梦媛等晋升实训基地代表',src:'张果 · 量潮创新联盟'},
+ {deptId:17,time:'11-26 17:10',person:'李婕菡',type:'任命',title:'班长',note:'李婕菡担任班长',src:'张果 · 量潮创新联盟'},
+ {deptId:10,time:'11-23 16:14',person:'林家驹 / 鲍宇航',type:'提名',title:'研究院理事',note:'提名林家驹、鲍宇航担任研究院理事',src:'张果 · 量潮创新联盟'},
+ {deptId:11,time:'11-23 14:26',person:'李婕菡',type:'提名',title:'秘书长',note:'提名李婕菡接秘书长',src:'张果 · 量潮创新联盟'},
+ {deptId:9,time:'11-12 17:38',person:'林家驹',type:'提名',title:'联盟顾问团首席顾问',note:'提名林家驹博士担任联盟顾问团首席顾问，请联盟代表大会审议',src:'张果 · 量潮创新联盟'},
+ {deptId:6,time:'11-09 16:23',person:'孟金曼 / 秦悦鑫',type:'公布',title:'实训基地总裁 / 副总裁',note:'基地下一届总裁孟金曼、副总裁秦悦鑫（经表决与本人意愿调整）',src:'林莉婷 · 量潮创新联盟'},
+ {deptId:8,time:'11-05 15:08',person:'郑润东',type:'提名',title:'实训基地代表大会',note:'提名摄影东（自律版）进入实训基地代表大会',src:'张果 · 量潮创新联盟'},
+ {deptId:11,time:'11-05 14:44',person:'林莉婷',type:'晋升',title:'联盟秘书长',note:'林莉婷晋升联盟秘书长',src:'张果 · 量潮创新联盟'},
+ {deptId:11,time:'11-03 12:53',person:'罗析芸',type:'晋升',title:'秘书长',note:'罗析芸晋升秘书长，事务性工作完成交接',src:'张果 · 量潮创新联盟'}
+];
+
+const KEY_LOCAL='mao_local_logs_v1',KEY_GROUP='qmon_group_data_v1';
+let LOCAL_LOGS=[];try{LOCAL_LOGS=JSON.parse(localStorage.getItem(KEY_LOCAL)||'[]')}catch(e){LOCAL_LOGS=[]}
+let GROUP_DATA={};try{GROUP_DATA=JSON.parse(localStorage.getItem(KEY_GROUP)||'{}')}catch(e){GROUP_DATA={}}
+function saveGroups(){try{localStorage.setItem(KEY_GROUP,JSON.stringify(GROUP_DATA))}catch(e){}}
+function logGroupEdit(name,field,before,after){LOCAL_LOGS.unshift({time:new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),type:'分组编辑',name:name,field:field,before:before||'（空）',after:after||'（空）'});try{localStorage.setItem(KEY_LOCAL,JSON.stringify(LOCAL_LOGS))}catch(e){}updateLocCount();}
+
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CLASS_KW={'生产实习班':'生产实习','AI编程班':'AI编程','AI创意班':'AI创意','AI办公':'AI办公','默认部':'默认部'};
+function deptMatch(e,d){
+  if(d.indexOf('母公司')>=0||d.indexOf('子公司')>=0||d.indexOf('分组')>=0)return false;
+  const t=(e.dept||'')+' '+(e.position||'')+' ';
+  if(CLASS_KW[d])return t.indexOf(CLASS_KW[d])>=0;
+  if(d.indexOf('（未运作）')>=0)return false;
+  return t.indexOf(d)>=0;
+}
+const deptChanges={};CHANGES.forEach(c=>{(deptChanges[c.deptId]=deptChanges[c.deptId]||[]).push(c)});
+const newCount=CHANGES.filter(c=>c.isNew).length;
+let unread=newCount,monitoring=true;
+
+/* ===== 分页导航（全站统一组件）===== */
+const PAGE_LABELS=['总览','组织间汇报','组织内汇报','成员台账','职位监测'];
+let curPage=0;
+function goPage(p){
+  curPage=Math.max(0,Math.min(PAGE_LABELS.length-1,p));
+  document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active',+el.dataset.page===curPage));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',+el.dataset.page===curPage));
+  document.getElementById('pageInd').innerHTML='<b>'+String(curPage).padStart(2,'0')+'</b> / 04 · '+PAGE_LABELS[curPage];
+  document.getElementById('prevBtn').style.visibility=curPage===0?'hidden':'visible';
+  document.getElementById('nextBtn').style.visibility=curPage===PAGE_LABELS.length-1?'hidden':'visible';
+  const active=document.getElementById('deck').querySelector('.page.active');if(active)active.scrollTop=0;
+  if(curPage===2)renderIntra();
+}
+document.getElementById('deckNav').querySelectorAll('.nav-item').forEach(el=>el.onclick=()=>goPage(+el.dataset.page));
+document.querySelectorAll('.toc-item').forEach(el=>el.onclick=()=>goPage(+el.dataset.goto));
+document.getElementById('prevBtn').onclick=()=>goPage(curPage-1);
+document.getElementById('nextBtn').onclick=()=>goPage(curPage+1);
+
+/* ===== 金字塔 SVG（画出连线，清晰表达汇报）===== */
+function svgNode(x,y,w,h,title,sub,onclick,fill,txtColor,subColor){
+  const cls=onclick?'pyr-node':'pyr-node static';
+  const oc=onclick?' onclick="'+onclick+'"':'';
+  const ty=sub?(y+27):(y+h/2+5);
+  const t=`<text x="${x+w/2}" y="${ty}" text-anchor="middle" font-size="14" font-weight="700" fill="${txtColor}">${esc(title)}</text>`;
+  const s=sub?`<text x="${x+w/2}" y="${y+46}" text-anchor="middle" font-size="10" fill="${subColor}">${esc(sub)}</text>`:'';
+  return `<g class="${cls}"${oc}><rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}"/>${t}${s}</g>`;
+}
+function svgLink(x1,y1,x2,y2,midY,color){
+  return `<path d="M${x1} ${y1} V${midY} H${x2} V${y2}" fill="none" stroke="${color}" stroke-width="1.5"/>`;
+}
+function renderInter(){
+  const W=900,cx=450;
+  let s=`<svg class="pyr-svg" viewBox="0 0 ${W} 430" preserveAspectRatio="xMidYMid meet">`;
+  s+=svgNode(cx-105,16,210,60,'联盟','最高决策层','gotoOrg(7)','#312e81','#fff','#c7d2fe');
+  s+=svgLink(cx,76,225,148,112,'#a5b4fc');
+  s+=svgLink(cx,76,675,148,112,'#a5b4fc');
+  s+=svgNode(225-110,148,220,60,'公司','联盟下属机构','','#e0e7ff','#312e81','#6366f1');
+  s+=svgNode(675-110,148,220,60,'实训基地','母公司 · 上级组织','gotoOrg(100)','#4f46e5','#fff','#e0e7ff');
+  const classes=[{id:16,n:'生产实习班'},{id:17,n:'AI编程班'},{id:18,n:'AI创意班'},{id:19,n:'AI办公'},{id:20,n:'默认部'}];
+  const xs=[95,275,455,635,815];
+  xs.forEach(x=>{s+=svgLink(675,208,x,282,245,'#c7d2fe');});
+  classes.forEach((c,i)=>{s+=svgNode(xs[i]-80,282,160,60,c.n,'子公司 · 班级','gotoOrg('+c.id+')','#eef2ff','#312e81','#6366f1');});
+  s+=`</svg>`;
+  document.getElementById('interPyr').innerHTML=s;
+}
+const INTRA_DEFS=[
+ {key:'base',label:'实训基地',top:{id:8,name:'实训基地代表大会'},children:[12,13,14,15,21]},
+ {key:'alliance',label:'联盟',top:{id:7,name:'联盟代表大会'},children:[6,11,9,10]},
+ {key:'c16',label:'生产实习班',top:{id:16,name:'班级代表大会 · 班委'},children:[201],isGroup:true},
+ {key:'c17',label:'AI编程班',top:{id:17,name:'班级代表大会 · 班委'},children:[202],isGroup:true},
+ {key:'c18',label:'AI创意班',top:{id:18,name:'班级代表大会 · 班委'},children:[203],isGroup:true},
+ {key:'c19',label:'AI办公',top:{id:19,name:'班级代表大会 · 班委'},children:[204],isGroup:true},
+ {key:'c20',label:'默认部',top:{id:20,name:'班级代表大会 · 班委'},children:[205],isGroup:true}
+];
+let curIntra='base';
+function renderIntra(){
+  const def=INTRA_DEFS.find(d=>d.key===curIntra)||INTRA_DEFS[0];
+  document.getElementById('intraSwitch').innerHTML=INTRA_DEFS.map(d=>`<button class="org-btn ${d.key===def.key?'active':''}" onclick="setIntra('${d.key}')">${esc(d.label)}</button>`).join('');
+  const kids=def.children.map(id=>GROUPS.find(g=>g.id===id)).filter(Boolean);
+  const n=kids.length,W=900,cx=450;
+  let s=`<svg class="pyr-svg" viewBox="0 0 ${W} 300" preserveAspectRatio="xMidYMid meet">`;
+  s+=svgNode(cx-120,16,240,60,def.top.name,'最高议事机构','gotoOrg('+def.top.id+')','#312e81','#fff','#c7d2fe');
+  const span=Math.min(760,(n-1)*150),start=cx-span/2;
+  kids.forEach((g,i)=>{const x=n>1?start+i*span/(n-1):cx;s+=svgLink(cx,76,x,170,125,'#c7d2fe');});
+  kids.forEach((g,i)=>{
+    const x=n>1?start+i*span/(n-1):cx;
+    let sub;
+    if(def.isGroup){const list=GROUP_DATA[g.id]||[];sub=list.length?(list.length+' 个分组'):'待同学填写';}
+    else{sub=deptCount(g.name)+' 人';}
+    s+=svgNode(x-68,170,136,60,g.name,sub,'gotoOrg('+g.id+')','#eef2ff','#312e81','#6366f1');
+  });
+  s+=`</svg>`;
+  document.getElementById('intraPyr').innerHTML=s;
+}
+function setIntra(k){curIntra=k;renderIntra();}
+function gotoOrg(id){goPage(3);openNodeById(id);}
+
+/* ===== 成员台账 ===== */
+function buildTree(pid){return GROUPS.filter(d=>d.parentId===pid).map(d=>({...d,children:buildTree(d.id),hasChildren:GROUPS.some(c=>c.parentId===d.id)}))}
+function deptCount(d){return EMPS.filter(e=>deptMatch(e,d)).length}
+function nodeCount(node){return node.hasChildren?node.children.reduce((s,c)=>s+nodeCount(c),0):deptCount(node.name)}
+function nodeLabel(node){return esc(node.name)+(node.tag?` <span style="font-size:10px;color:${node.tag==='母公司'?'#7c3aed':'#0891b2'}">(${node.tag})</span>`:'')}
+function renderTree(nodes,container){
+  container.innerHTML='';
+  nodes.forEach(node=>{
+    const cnt=nodeCount(node);
+    const li=document.createElement('div'),item=document.createElement('div');
+    item.className='tree-item';item.id='node-'+node.id;
+    const rd=(deptChanges[node.id]||[]).length?`<span class="red-dot">${deptChanges[node.id].length}</span>`:'';
+    item.innerHTML=`<span class="tree-arrow ${node.hasChildren?'':'leaf'}">▶</span><span class="tree-icon">${node.hasChildren?'📁':'📄'}</span><span>${nodeLabel(node)}</span><span class="tree-count">${cnt}</span>${rd}`;
+    li.appendChild(item);
+    if(node.hasChildren){
+      const ul=document.createElement('div');ul.style.display='none';renderTree(node.children,ul);li.appendChild(ul);
+      const arrow=item.querySelector('.tree-arrow');
+      item.onclick=e=>{e.stopPropagation();const open=ul.style.display!=='block';ul.style.display=open?'block':'none';arrow.classList.toggle('open',open);renderMain(node);};
+    }else{item.onclick=e=>{e.stopPropagation();renderMain(node);}}
+    container.appendChild(li);
+  });
+}
+function briefRole(m,deptName){
+  const parts=String(m.position||'').split(/[；;]/).map(x=>x.trim()).filter(Boolean);
+  const kw=CLASS_KW[deptName]||deptName;
+  let rel=parts.filter(p=>p.indexOf(kw)>=0);
+  const high=parts.filter(p=>/总裁|副总裁|秘书长|负责人/.test(p)&&rel.indexOf(p)<0);
+  let pool=rel.concat(high);if(!pool.length)pool=parts.slice(0,2);
+  const roles=pool.map(p=>{const i=p.search(/[：:]/);let r=i>=0?p.slice(i+1).trim():p;r=r.replace(/总裁（12月实训基地）/,'实训基地总裁').replace(/副总裁（12月实训基地）/,'实训基地副总裁').replace(/（.*?）/g,'').trim();return r;}).filter(Boolean);
+  const uniq=[];roles.forEach(r=>{if(uniq.indexOf(r)<0)uniq.push(r)});
+  const text=uniq.slice(0,2).join(' · ')||'成员';
+  const dim=/已撤销|未运作/.test(rel.join(' '));
+  const core=/班长|总裁|副总裁|秘书长|副秘书长|负责人|理事|委员|助理|班助/.test(text);
+  return {text,core,dim};
+}
+function renderMain(node){
+  document.querySelectorAll('.tree-item').forEach(el=>el.classList.remove('active'));
+  const t=document.getElementById('node-'+node.id);if(t)t.classList.add('active');
+  const panel=document.getElementById('memPanel');
+  const c=deptChanges[node.id]||[];
+  const members=EMPS.filter(e=>deptMatch(e,node.name));
+  const isCat=!!node.cat;
+  const headName=esc(node.name)+(node.tag?`（${node.tag}）`:'');
+  let h=`<h2>${headName}<span class="cnt">${isCat?nodeCount(node):members.length}人</span></h2>`;
+  h+=`<div class="note">${node.name.indexOf('分组')>=0?'班级内部预留，内容由同学自行填写':'成员与职务来自飞书名册核对'}</div>`;
+  if(isCat){h+=`<div class="empty-tip">该层级为组织分类，请点左侧下级部门。</div>`;}
+  else if(node.name.indexOf('分组')>=0){h+=renderGroups(node);}
+  else if(members.length){
+    h+=`<table class="data-table"><thead><tr><th class="col-name">名字</th><th>职务</th></tr></thead><tbody>`;
+    h+=members.map(m=>{
+      const color=['#4f46e5','#7c3aed','#0891b2','#db2777','#ea580c'][m.name.charCodeAt(0)%5];
+      const isNew=c.some(x=>x.person.indexOf(m.name)>=0);
+      const br=briefRole(m,node.name),cls=br.dim?'dim':(br.core?'core':'');
+      return `<tr data-member="${esc(m.name)}"><td><div class="cell-name"><span class="avatar" style="background:${color}">${esc(m.name.slice(0,1))}</span><span class="name-txt">${esc(m.name)}</span>${m.status!=='活跃'?`<span class="mini-st">${esc(m.status)}</span>`:''}${isNew?'<span class="new-badge">新</span>':''}</div></td><td><span class="role-tag ${cls}">${esc(br.text)}</span></td></tr>`;
+    }).join('');
+    h+=`</tbody></table>`;
+  }else{h+=`<div class="empty-tip">该部门暂无在册同学。</div>`;}
+  panel.innerHTML=h;
+  if(c.length){const dot=panel.querySelector('.red-dot');if(dot)dot.remove();unread=Math.max(0,unread-c.filter(x=>x.isNew).length);updateBell();}
+  panel.querySelectorAll('[data-member]').forEach(el=>el.onclick=()=>openMember(el.dataset.member));
+  panel.querySelectorAll('[data-add-group]').forEach(el=>el.onclick=()=>openGroupForm(node.id));
+  panel.querySelectorAll('[data-edit-group]').forEach(el=>el.onclick=()=>openGroupForm(node.id,el.dataset.editGroup));
+  panel.querySelectorAll('[data-del-group]').forEach(el=>el.onclick=()=>deleteGroup(node.id,el.dataset.delGroup));
+}
+function openNodeById(id){
+  const node=findNode(id);if(!node)return;
+  let cur=node;
+  while(cur&&cur.parentId){
+    const pEl=document.getElementById('node-'+cur.parentId);
+    if(pEl){const ul=pEl.nextElementSibling;if(ul&&!ul.classList.contains('tree-item')){ul.style.display='block';const ar=pEl.querySelector('.tree-arrow');if(ar)ar.classList.add('open');}}
+    cur=findNode(cur.parentId);
+  }
+  renderMain(node);
+}
+function findNode(id){let found=null;(function w(ns){ns.forEach(n=>{if(n.id===id)found=n;if(n.children)w(n.children)})})(buildTree(0));return found;}
+
+/* ===== 分组可编辑 ===== */
+function renderGroups(node){
+  const list=GROUP_DATA[node.id]||[];
+  let h=`<div style="display:flex;align-items:center;gap:12px;margin:14px 0 16px;flex-wrap:wrap"><button class="btn-primary" onclick="openGroupForm(${node.id})">＋ 新增分组</button><span class="note" style="margin:0">内容由同学自行填写，保存在本机浏览器</span></div>`;
+  if(!list.length){h+=`<div class="group-empty">此分组为班级内部预留，暂无内容。<br>点「＋ 新增分组」由同学填写分组名称、职责与成员。</div>`;}
+  else{
+    h+=`<div class="group-grid">`;
+    h+=list.map(g=>`<div class="group-card"><h4>📁 ${esc(g.name||'未命名分组')}</h4><div class="desc">${esc(g.desc||'（未填写职责说明）')}</div><div class="group-members">${g.members&&g.members.length?g.members.map(m=>`<span>${esc(m)}</span>`).join(''):'<span style="background:#f3f4f6;color:#9ca3af">暂无成员</span>'}</div><div class="ops"><button data-edit-group="${esc(g.id)}">编辑</button><button class="del" data-del-group="${esc(g.id)}">删除</button></div></div>`).join('');
+    h+=`</div>`;
+  }
+  return h;
+}
+let gmNodeId=null,gmEditId=null;
+function openGroupForm(nodeId,groupId){
+  gmNodeId=nodeId;gmEditId=groupId||null;
+  const g=gmEditId?(GROUP_DATA[nodeId]||[]).find(x=>x.id===gmEditId):null;
+  document.getElementById('gmTitle').textContent=g?'编辑分组':'新增分组';
+  document.getElementById('gmName').value=g?(g.name||''):'';
+  document.getElementById('gmDesc').value=g?(g.desc||''):'';
+  document.getElementById('gmMembers').value=g&&g.members?(g.members.join('、')):'';
+  document.getElementById('groupModal').classList.add('show');
+}
+function closeGroupForm(){document.getElementById('groupModal').classList.remove('show')}
+function submitGroupForm(){
+  const name=document.getElementById('gmName').value.trim();
+  if(!name){alert('请填写分组名称');return;}
+  const desc=document.getElementById('gmDesc').value.trim();
+  const members=document.getElementById('gmMembers').value.split(/[、,，\s]+/).map(s=>s.trim()).filter(Boolean);
+  if(!GROUP_DATA[gmNodeId])GROUP_DATA[gmNodeId]=[];
+  if(gmEditId){const g=GROUP_DATA[gmNodeId].find(x=>x.id===gmEditId);if(g){logGroupEdit(name,'编辑分组',g.name+'｜'+(g.desc||''),name+'｜'+(desc||''));g.name=name;g.desc=desc;g.members=members;g.updatedAt=Date.now();}}
+  else{GROUP_DATA[gmNodeId].push({id:'g'+Date.now(),name:name,desc:desc,members:members,updatedAt:Date.now()});logGroupEdit(name,'新增分组','',name+'｜'+(desc||'')+'｜成员：'+members.join('、'));}
+  saveGroups();closeGroupForm();
+  const node=findNode(gmNodeId);if(node)renderMain(node);
+}
+function deleteGroup(nodeId,groupId){
+  const g=(GROUP_DATA[nodeId]||[]).find(x=>x.id===groupId);
+  if(!g||!confirm('确定删除分组「'+(g.name||'未命名分组')+'」？'))return;
+  logGroupEdit(g.name||'未命名分组','删除分组',g.name+'｜'+(g.desc||''),'');
+  GROUP_DATA[nodeId]=GROUP_DATA[nodeId].filter(x=>x.id!==groupId);
+  saveGroups();const node=findNode(nodeId);if(node)renderMain(node);
+}
+
+/* ===== 成员详情抽屉 ===== */
+function posTags(position){
+  const raw=String(position||'').split(/[；;]/).map(x=>x.trim()).filter(Boolean);
+  if(!raw.length)return '<span style="color:#bbb">—</span>';
+  return '<div class="pos-tags">'+raw.map(item=>{
+    const parts=item.split(/[：:]/),dept=parts.length>1?parts[0].trim():'',role=parts.length>1?parts.slice(1).join('：').trim():parts[0].trim();
+    const dim=/已撤销|未运作/.test(item),core=/负责人|总裁|副总裁|班长|副班长|秘书长|副秘书长|理事|助教|助理|委员|课程|连接|汇总|书记|秘书/.test(role);
+    const cls=dim?'dim':(core?'core':'');
+    const inner=dept?`<span class="d">${esc(dept)}</span><span class="sep">·</span><span class="r">${esc(role)}</span>`:`<span class="r">${esc(role)}</span>`;
+    return `<span class="pos-tag ${cls}" title="${esc(item)}">${inner}</span>`;
+  }).join('')+'</div>';
+}
+function showDrawer(title,html){document.getElementById('drawerTitle').textContent=title;document.getElementById('drawerBody').innerHTML=html;document.getElementById('drawer').classList.add('show');}
+function openMember(name){
+  const m=EMPS.find(e=>e.name===name);if(!m)return;
+  const html=`<span class="back-link" id="backLink">← 返回列表</span>
+   <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><span class="avatar" style="background:#4f46e5;width:44px;height:44px;font-size:17px">${esc(m.name.slice(0,1))}</span><div><div style="font-size:17px;font-weight:700">${esc(m.name)}<span class="st ${esc(m.status)}">${esc(m.status)}</span></div><div style="font-size:12px;color:#999">主部门：${esc(m.dept)}</div></div></div>
+   <div style="font-size:12px;color:#999;margin-bottom:4px">岗位 / 职位</div>${posTags(m.position)}
+   <div style="font-size:12px;color:#999;margin:16px 0 4px">负责事项与工作内容</div><div class="mem-duty">${esc(m.duty)}</div>
+   <div class="mem-src">数据来源：${esc(m.src)} · 内容为飞书核对并脱敏后的职位相关信息</div>`;
+  showDrawer(m.name+' · 职位详情',html);
+  document.getElementById('backLink').onclick=()=>closeDrawer();
+}
+function closeDrawer(){document.getElementById('drawer').classList.remove('show')}
+
+/* ===== P4 变动列表 ===== */
+function updateLocCount(){document.getElementById('locCount').textContent=LOCAL_LOGS.length;}
+function renderLog(mode){
+  document.querySelectorAll('.log-tab').forEach(b=>b.classList.toggle('active',b.dataset.log===mode));
+  const box=document.getElementById('logList');
+  if(mode==='feishu'){
+    box.innerHTML=CHANGES.map(c=>`<div class="mem-item ${c.isNew?'isnew':''}"><span class="mt">${esc(c.time)}</span><div class="mh"><span class="tag">${esc(c.type)}</span>${esc(c.person)} · ${esc(c.title)}</div><div class="note">${esc(c.note)}</div><div class="src">来源：${esc(c.src)}</div></div>`).join('');
+  }else{
+    box.innerHTML=LOCAL_LOGS.length?LOCAL_LOGS.map(c=>`<div class="mem-item"><span class="mt">${esc(c.time)}</span><div class="mh"><span class="tag">${esc(c.type)}</span>${esc(c.name)} · ${esc(c.field)}</div><div class="note">${esc(c.before)} → ${esc(c.after)}</div></div>`).join(''):'<div class="group-empty">暂无本地编辑留痕</div>';
+  }
+}
+document.querySelectorAll('.log-tab').forEach(b=>b.onclick=()=>renderLog(b.dataset.log));
+function updateBell(){const b=document.getElementById('bellBadge');b.textContent=unread;b.style.display=unread>0?'block':'none';}
+
+/* ===== 监测开关 ===== */
+document.getElementById('monitorSwitch').onclick=function(){
+  monitoring=!monitoring;this.classList.toggle('on',monitoring);
+  document.getElementById('monitorStatus').classList.toggle('off',!monitoring);
+  document.getElementById('monitorText').textContent=monitoring?'飞书实时监测中':'监测已暂停';
+  showBubble(monitoring?'喵～监测恢复啦':'喵～先眯一会儿',2000);
+};
+
+/* ===== 黑猫桌宠 ===== */
+const cat=document.getElementById('catPet'),catSvg=document.getElementById('catSvg'),catBubble=document.getElementById('catBubble'),catSleep=document.getElementById('catSleep'),catHeart=document.getElementById('catHeart');
+const catEyeL=document.getElementById('catEyeL'),catEyeR=document.getElementById('catEyeR'),catPupilL=document.getElementById('catPupilL'),catPupilR=document.getElementById('catPupilR'),catTail=document.getElementById('catTail');
+let catState='idle',dragOffsets={x:0,y:0},isDragging=false,sleepTimer;
+cat.onmousedown=e=>{isDragging=true;dragOffsets.x=e.clientX-cat.offsetLeft;dragOffsets.y=e.clientY-cat.offsetTop;};
+document.onmousemove=e=>{
+  if(isDragging){cat.style.left=e.clientX-dragOffsets.x+'px';cat.style.top=e.clientY-dragOffsets.y+'px';cat.style.right='auto';cat.style.bottom='auto';resetSleep();}
+  if(catState==='idle'){const rect=cat.getBoundingClientRect(),dx=(e.clientX-(rect.left+34))/80,dy=(e.clientY-(rect.top+26))/80;catPupilL.setAttribute('cx',26+dx);catPupilR.setAttribute('cx',38+dx);catPupilL.setAttribute('cy',26+dy);catPupilR.setAttribute('cy',26+dy);}
+  resetSleep();
+};
+document.onmouseup=()=>{isDragging=false;};
+setInterval(()=>{if(catState==='idle'){catEyeL.setAttribute('ry','1');catEyeR.setAttribute('ry','1');setTimeout(()=>{catEyeL.setAttribute('ry','5');catEyeR.setAttribute('ry','5');},150);}},3500);
+let tailAngle=0;setInterval(()=>{if(catState==='idle'){tailAngle+=0.3;catTail.setAttribute('d',`M50 42 Q${60+Math.sin(tailAngle)*5} ${38+Math.cos(tailAngle)*3} 58 48 Q56 56 48 52`);}},200);
+function resetSleep(){clearTimeout(sleepTimer);catSleep.classList.remove('show');if(catState==='sleep')setState('idle');sleepTimer=setTimeout(()=>{if(catState==='idle'&&monitoring)setState('sleep');},30000);}
+cat.onclick=()=>{if(isDragging)return;goPage(4);setState('happy');setTimeout(()=>{if(catState==='happy')setState('idle')},900);};
+function setState(s){
+  catState=s;
+  if(s==='sleep'){catSleep.classList.add('show');catEyeL.setAttribute('ry','0.5');catEyeR.setAttribute('ry','0.5');}
+  else if(s==='alert'){catEyeL.setAttribute('fill','#ff4d4f');catEyeR.setAttribute('fill','#ff4d4f');cat.classList.add('alert');}
+  else if(s==='happy'){catEyeL.setAttribute('ry','0.5');catEyeR.setAttribute('ry','0.5');catHeart.classList.add('show');setTimeout(()=>catHeart.classList.remove('show'),800);}
+  else{catEyeL.setAttribute('fill','#f5a623');catEyeR.setAttribute('fill','#f5a623');cat.classList.remove('alert');}
+}
+function showBubble(txt,duration=2500){catBubble.textContent=txt;catBubble.classList.add('show');setTimeout(()=>catBubble.classList.remove('show'),duration);}
+function showSubtitle(txt){const sb=document.getElementById('subtitle');sb.textContent=txt;sb.classList.add('show');setTimeout(()=>sb.classList.remove('show'),5000);}
+function catAlert(c){setState('alert');showBubble('喵！'+c.person+' 有变动',3500);showSubtitle('【飞书监测】'+c.time+' '+c.person+' · '+c.title);setTimeout(()=>{if(catState==='alert')setState('idle');},3800);}
+document.getElementById('bell').onclick=()=>{goPage(4);unread=0;updateBell();};
+
+/* 皮肤切换 */
+const catBodyEls=Array.from(catSvg.querySelectorAll('ellipse[fill="#1b1b1f"],circle[fill="#1b1b1f"],polygon[fill="#1b1b1f"]'));
+const catBellyEl=catSvg.querySelector('ellipse[fill="#2e2e34"]');
+document.querySelectorAll('.skin-dot').forEach(dot=>{dot.onclick=()=>{
+  document.querySelectorAll('.skin-dot').forEach(d=>d.classList.remove('active'));dot.classList.add('active');
+  const colors={black:{body:'#1b1b1f',belly:'#2e2e34',eye:'#f5a623'},white:{body:'#4a4a55',belly:'#6a6a75',eye:'#7cdbd5'},gold:{body:'#2a2a35',belly:'#3a3a45',eye:'#ffd700'}}[dot.dataset.skin];
+  catBodyEls.forEach(el=>el.setAttribute('fill',colors.body));catBellyEl.setAttribute('fill',colors.belly);
+  if(catState!=='alert'){catEyeL.setAttribute('fill',colors.eye);catEyeR.setAttribute('fill',colors.eye);}
+  catTail.setAttribute('stroke',colors.body);
+};});
+
+/* ===== 初始化 ===== */
+renderInter();renderIntra();
+renderTree(buildTree(0),document.getElementById('treeRoot'));
+document.getElementById('chgCount').textContent=CHANGES.length;
+updateLocCount();renderLog('feishu');
+goPage(0);updateBell();resetSleep();
+setTimeout(()=>{showBubble('喵～我记住了 '+CHANGES.length+' 条职位变动',3000);if(newCount&&monitoring)catAlert(CHANGES[0]);},1200);
+</script>
+</body>
+</html>
